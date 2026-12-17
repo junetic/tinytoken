@@ -20,15 +20,19 @@ tinytoken is a free, open source macOS menu bar app that shows how much of your 
 
 ## Install
 
-Needs macOS 14 or later and Apple's command line tools (`xcode-select --install`).
+1. [Download tinytoken](https://github.com/junetic/tinytoken/releases/latest/download/tinytoken.zip) for macOS 14 or later (Apple silicon or Intel).
+2. Unzip it and drag **tinytoken** to your Applications folder.
+3. Open it, click its icon in the menu bar, then click **Log in** next to each provider you use. There's no Dock icon.
+
+### Build from source
+
+Needs Apple's command line tools (`xcode-select --install`).
 
 ```sh
 git clone https://github.com/junetic/tinytoken.git
 cd tinytoken
 ./build.sh && open build/tinytoken.app
 ```
-
-Click the icon in the menu bar, then **Log in** next to each provider you use. There's no Dock icon.
 
 ## Supported providers
 
@@ -48,7 +52,7 @@ Run `/usage` in Claude Code, or use tinytoken to keep the session and weekly per
 No. tinytoken only asks for usage figures. It never sends a prompt to a model.
 
 ### Why does macOS ask for Keychain access?
-Only Grok Bot and Grok Build need it, because their apps encrypt their logins. Choose **Always Allow** to be asked once. Builds without an Apple Development certificate are asked again after each rebuild.
+Only Grok Bot and Grok Build need it, because their apps encrypt their logins. Choose **Always Allow** to be asked once. If you build it yourself without an Apple Development certificate, macOS asks again after each rebuild.
 
 ### Is my login safe?
 Claude Code and Codex report usage themselves, so tinytoken never sees those logins. For Grok, it reads the existing token, keeps it in memory and sends it only to `api2.cursor.sh`. It never changes or refreshes a login.
