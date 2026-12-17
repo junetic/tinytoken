@@ -11,7 +11,7 @@ tinytoken checks each provider every five minutes, and retries failed ones when 
 
 ## Display
 
-- The menu bar icon has one bar per provider, showing the limit closest to running out. Orange means 80% or more.
+- The menu bar icon has one bar per provider, showing the limit closest to running out. Orange means 80% or more. A faint empty bar means there is no current reading.
 - The number of bars follows your plan. On older monthly Grok Build plans, First-party covers Grok and Composer models, and Other models covers the rest.
 - Readings that fail to update, or are past their reset, are marked Stale.
 - Right-click a provider to stop tracking it. This doesn't sign you out.

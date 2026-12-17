@@ -123,25 +123,26 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
 @MainActor struct Icon: View {
     @ObservedObject var model: Model
     var body: some View {
-        let levels = Service.allCases.compactMap { s -> Double? in
-            guard !model.stale(s, Date()) else { return nil }
-            return model.rows[s]?.closest?.usedPercent
+        // Tracked providers keep their place even without a current reading, so bars never shift.
+        let levels = Service.allCases.filter { model.demo || model.enabled.contains($0) }.map { s in
+            model.stale(s, Date()) ? nil : model.rows[s]?.closest?.usedPercent
         }
         HStack(spacing: 2) {
-            if levels.isEmpty { Image(systemName:"chart.bar.fill") }
+            if levels.allSatisfy({ $0 == nil }) { Image(systemName:"chart.bar.fill") }
             else { Image(nsImage:Self.bars(levels)) }
             if model.demo { Text("D").font(.caption2) }
         }
     }
     /// Menu bar labels render only images and text. SwiftUI shapes come out blank, hiding the whole item.
-    static func bars(_ levels:[Double]) -> NSImage {
+    static func bars(_ levels:[Double?]) -> NSImage {
         let image = NSImage(size:NSSize(width:CGFloat(levels.count*5-2),height:14),flipped:false) { _ in
             for (i,v) in levels.enumerated() {
                 let slot = NSRect(x:CGFloat(i*5),y:0,width:3,height:14)
                 NSGraphicsContext.saveGraphicsState()
                 NSBezierPath(roundedRect:slot,xRadius:1.5,yRadius:1.5).addClip()
-                NSColor.labelColor.withAlphaComponent(0.25).setFill()
+                NSColor.labelColor.withAlphaComponent(v == nil ? 0.15 : 0.25).setFill()
                 slot.fill(using:.sourceOver)
+                let v = v ?? 0
                 (v >= 80 ? NSColor.systemOrange : NSColor.labelColor).setFill()
                 NSRect(x:slot.minX,y:0,width:3,height:14*v/100).fill(using:.sourceOver)
                 NSGraphicsContext.restoreGraphicsState()
@@ -149,7 +150,7 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
             return true
         }
         // Template images follow the menu bar's colour but would lose the amber warning.
-        image.isTemplate = !levels.contains { $0 >= 80 }
+        image.isTemplate = !levels.contains { ($0 ?? 0) >= 80 }
         image.accessibilityDescription = "tinytoken: AI usage"
         return image
     }
