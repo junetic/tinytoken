@@ -1,11 +1,11 @@
 <img src="assets/icon.png" width="128" alt="tinytoken app icon">
 
-# tinytoken: AI usage limits in your Mac menu bar
+# tinytoken: Minimal AI usage limits in your Mac menu bar
 
 [![Build](https://github.com/junetic/tinytoken/actions/workflows/mac.yml/badge.svg)](https://github.com/junetic/tinytoken/actions/workflows/mac.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-tinytoken is a free, open source macOS menu bar app that shows how much of your **Claude**, **OpenAI Codex**, **Grok Bot** and **Grok Build (Cursor)** plan limits you've used, and when they reset.
+tinytoken is a free, open source minimal macOS menu bar app that shows how much of your **Claude**, **OpenAI Codex**, **Grok Bot** and **Grok Build (Cursor)** plan limits you've used, and when they reset.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/screenshot-dark.png">
