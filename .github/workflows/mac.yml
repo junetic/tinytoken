@@ -1,0 +1,15 @@
+name: Mac build
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  mac:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash build.sh
+      - run: ditto -c -k --keepParent build/tinytoken.app tinytoken-mac.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tinytoken-mac
+          path: tinytoken-mac.zip
