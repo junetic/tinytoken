@@ -1,6 +1,6 @@
 <img src="assets/icon.png" width="128" alt="tinytoken app icon">
 
-# tinytoken: Minimal AI usage limits in your Mac menu bar
+# tinytoken: Minimal AI usage indicators in your Mac menu bar
 
 [![Build](https://github.com/junetic/tinytoken/actions/workflows/mac.yml/badge.svg)](https://github.com/junetic/tinytoken/actions/workflows/mac.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
