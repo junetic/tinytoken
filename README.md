@@ -1,4 +1,4 @@
-<img src="assets/icon.png" width="96" alt="tinytoken app icon">
+<img src="assets/icon.png" width="128" alt="tinytoken app icon">
 
 # tinytoken: AI usage limits in your Mac menu bar
 

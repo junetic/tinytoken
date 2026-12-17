@@ -19,4 +19,6 @@ identity="${identity:--}"
 codesign --force --sign "$identity" "$app/Contents/MacOS/tinytoken-status"
 codesign --force --sign "$identity" "$app"
 codesign --verify --deep --strict "$app"
+# Finder caches icons until the bundle's date changes.
+touch "$app"
 echo "Built $app"
