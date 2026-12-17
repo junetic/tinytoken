@@ -5,7 +5,11 @@
 [![Build](https://github.com/junetic/tinytoken/actions/workflows/mac.yml/badge.svg)](https://github.com/junetic/tinytoken/actions/workflows/mac.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-tinytoken is a free, open source minimal macOS menu bar app that shows how much of your **Claude**, **OpenAI Codex**, **Grok Bot** and **Grok Build (Cursor)** plan limits you've used, and when they reset.
+A tiny Mac menu bar app that shows how close you are to hitting your AI usage limits. No clicking required.
+
+Supports Claude, Codex, Grok Bot and Grok Build. Free, open source, native Swift.
+
+**[Download tinytoken](https://github.com/junetic/tinytoken/releases/latest/download/tinytoken.zip)** for macOS 14 or later (Apple silicon or Intel)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/screenshot-dark.png">
@@ -20,9 +24,8 @@ tinytoken is a free, open source minimal macOS menu bar app that shows how much 
 
 ## Install
 
-1. [Download tinytoken](https://github.com/junetic/tinytoken/releases/latest/download/tinytoken.zip) for macOS 14 or later (Apple silicon or Intel).
-2. Unzip it and drag **tinytoken** to your Applications folder.
-3. Open it, click its icon in the menu bar, then click **Log in** next to each provider you use. There's no Dock icon.
+1. Unzip the download and drag **tinytoken** to your Applications folder.
+2. Open it, click its icon in the menu bar, then click **Log in** next to each provider you use. There's no Dock icon.
 
 ### Build from source
 
