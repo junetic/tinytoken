@@ -64,15 +64,14 @@ enum Service: String, CaseIterable, Identifiable {
         }
     }
     var sample: [Window] {
-        let values: [(Double,Int,Int)]
-        switch self {
-        case .codex: values = [(36,300,134),(61,10080,4800)]
-        case .claude: values = [(87,300,48),(42,10080,5880)]
-        case .cursor: values = [(28,10080,7560)]
-        default: values = []
+        func window(_ used:Double,_ minutes:Int,resetsIn:Double,name:String? = nil) -> Window {
+            Window(usedPercent:used,windowMinutes:minutes,resetsAt:ISO8601DateFormatter().string(from:Date().addingTimeInterval(resetsIn*60)),name:name)
         }
-        return values.map { v in
-            Window(usedPercent:v.0,windowMinutes:v.1,resetsAt:ISO8601DateFormatter().string(from:Date().addingTimeInterval(Double(v.2)*60)))
+        switch self {
+        case .codex: return [window(36,300,resetsIn:134),window(61,10080,resetsIn:4800)]
+        case .claude: return [window(24,300,resetsIn:196),window(87,10080,resetsIn:1580)]
+        case .grok: return [window(35,10080,resetsIn:8080)]
+        case .cursor: return [window(30,43200,resetsIn:21300,name:"First-party"),window(44,43200,resetsIn:21300,name:"Other models")]
         }
     }
 }

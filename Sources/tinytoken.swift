@@ -47,6 +47,8 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
         enabled = Set(Service.allCases.filter { settings.bool(forKey:$0.rawValue) })
     }
 
+    /// At least one tracked provider has a reading, or is still being checked.
+    var connected: Bool { enabled.contains { !failed.contains($0) || rows[$0] != nil } }
     func toggleDemo() {
         generation += 1
         demo.toggle()
@@ -148,7 +150,7 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
         }
         // Template images follow the menu bar's colour but would lose the amber warning.
         image.isTemplate = !levels.contains { $0 >= 80 }
-        image.accessibilityDescription = "AI usage"
+        image.accessibilityDescription = "tinytoken: AI usage"
         return image
     }
 }
@@ -160,7 +162,7 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
         TimelineView(.periodic(from:.now,by:30)) { context in
             VStack(spacing:0) {
                 HStack {
-                    Text(model.demo ? "AI Usage · Demo" : "AI Usage").fontWeight(.semibold)
+                    Text(model.demo ? "tinytoken · Demo" : "tinytoken").fontWeight(.semibold)
                     Spacer()
                     if !model.loading.isEmpty { ProgressView().controlSize(.small) }
                     Button { model.refresh() } label: { Image(systemName:"arrow.clockwise") }
@@ -174,7 +176,9 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
                 HStack {
                     Toggle("Open at login",isOn:Binding(get:{ model.openAtLogin },set:{ model.setOpenAtLogin($0) })).toggleStyle(.checkbox)
                     Spacer()
-                    Button(model.demo ? "Exit demo" : "Demo") { expanded = nil; model.toggleDemo() }
+                    if model.demo || !model.connected {
+                        Button(model.demo ? "Exit demo" : "Demo") { expanded = nil; model.toggleDemo() }
+                    }
                     Button("Quit") { NSApp.terminate(nil) }.keyboardShortcut("q")
                 }.controlSize(.small).padding(.vertical,12)
                 if let note = model.loginNote {
