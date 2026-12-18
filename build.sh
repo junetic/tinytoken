@@ -3,17 +3,17 @@ set -euo pipefail
 cd "$(dirname "$0")"
 app="${TINYTOKEN_APP:-build/tinytoken.app}"
 archs="${TINYTOKEN_ARCHS:-$(uname -m)}"
-core="Sources/Quota.swift Sources/Snapshot.swift Sources/Login.swift Sources/Claude.swift Sources/Codex.swift Sources/Logos.swift Sources/Alerts.swift"
+core="Sources/Quota.swift Sources/Snapshot.swift Sources/Login.swift Sources/Claude.swift Sources/Codex.swift Sources/Logos.swift Sources/Alerts.swift Sources/Providers.swift Sources/History.swift"
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 
-MACOSX_DEPLOYMENT_TARGET=14.0 xcrun swiftc -swift-version 5 $core Tests/Tests.swift -o build/tests
+MACOSX_DEPLOYMENT_TARGET=14.0 xcrun swiftc -swift-version 5 $core Tests/HistoryTests.swift Tests/Tests.swift -o build/tests
 build/tests
 
 pids=()
 for arch in $archs; do
-  xcrun swiftc -swift-version 5 -O -target "$arch-apple-macos14.0" $core Sources/Providers.swift Sources/tinytoken.swift -o "$work/tinytoken-$arch" &
+  xcrun swiftc -swift-version 5 -O -target "$arch-apple-macos14.0" $core Sources/Context.swift Sources/tinytoken.swift -o "$work/tinytoken-$arch" &
   pids+=($!)
   xcrun swiftc -swift-version 5 -O -target "$arch-apple-macos14.0" Sources/Quota.swift Sources/Snapshot.swift Sources/StatusHelper.swift -o "$work/tinytoken-status-$arch" &
   pids+=($!)

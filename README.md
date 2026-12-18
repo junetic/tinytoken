@@ -1,19 +1,25 @@
 <img src="assets/icon.png" width="128" alt="tinytoken app icon">
 
-# tinytoken: Minimal AI usage indicators in your Mac menu bar
+# tinytoken: Minimal AI usage indicators and recent chats in your Mac menu bar
 
 [![Build](https://github.com/junetic/tinytoken/actions/workflows/mac.yml/badge.svg)](https://github.com/junetic/tinytoken/actions/workflows/mac.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-A tiny Mac menu bar app that shows how close you are to hitting your AI usage limits. No clicking required.
+See how close you are to your AI usage limits without clicking. Open **Context** to find a recent chat by project or title and pick up where you left off.
 
 Supports Claude, Codex, Grok Bot and Grok Build. Free, open source, native Swift.
 
 **[Download tinytoken](https://github.com/junetic/tinytoken/releases/latest/download/tinytoken.zip)** for macOS 14 or later (Apple silicon or Intel)
 
+**Context preview** is available in the [source build](#build-from-source). The current release download may still show Usage only.
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/screenshot-dark.png">
   <img src="assets/screenshot-light.png" width="348" alt="tinytoken menu showing session and weekly usage limits for Codex, Claude, Grok Bot and Grok Build, with sample data">
+</picture>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/context-dark.png">
+  <img src="assets/context-light.png" width="348" alt="Context showing sample chats by project, provider and last activity time">
 </picture>
 
 - **Every limit your plan has:** session, weekly or monthly, with a reset countdown
@@ -37,7 +43,31 @@ cd tinytoken
 ./build.sh && open build/tinytoken.app
 ```
 
-## Supported providers
+## Set up Context
+
+Choose **Context** and select the apps you want to include. Click **Show recent chats** or **Try demo** to explore with fictional chats. Use the gear to change sources. Deselect all and save to turn Context off. Usage tracking is independent.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/context-setup-dark.png">
+  <img src="assets/context-setup-light.png" width="348" alt="Optional Context setup with all four sources off">
+</picture>
+
+Search by title, project or provider. Hover for the full timestamp and folder. Click a result to reopen it, or use the arrow keys and Return in search. Right-click to copy a session ID or CLI command.
+
+| Source | Opens in | Included chats |
+|---|---|---|
+| Claude Code | Terminal | Local CLI sessions |
+| Codex CLI (beta) | Terminal | Local CLI sessions identified by Codex |
+| Grok Bot | Grok Bot | Visible bots from one local roster |
+| Grok Build | Cursor | Unarchived local sessions |
+
+CLI chats open in Terminal using a temporary executable file that removes itself before launching the CLI. You can also right-click a chat to copy the command. Codex CLI resume still needs interactive verification. Desktop Codex, web history and cloud-only Build chats are outside this preview.
+
+### Where do titles and times come from?
+
+Context reads local metadata when you open or refresh the tab. Chats without a title may show a project and date. Grok reports activity times. CLI times reflect local transcript changes. Copying a transcript can change its time. Context keeps results in memory and makes no model requests. Opening a chat hands it to its original provider, which may connect to its own service.
+
+## Usage providers
 
 | Provider | Limits shown | Reads from | Sign in with |
 |---|---|---|---|

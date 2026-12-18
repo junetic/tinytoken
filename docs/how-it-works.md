@@ -42,3 +42,18 @@ It saves only percentages and reset times, to `~/.tinytoken/claude.json`.
 | `Alerts.swift` | When to notify |
 | `Quota.swift`, `Snapshot.swift`, `StatusHelper.swift` | Data types and the status line fallback |
 | `Logos.swift` | Provider logos |
+
+## Context
+
+The optional Context tab reads selected sources when opened or refreshed. It has no polling timer. Source choices live in UserDefaults. CLI resume writes a private temporary `.command` file containing the quoted folder, executable path, resume flag and session ID. Terminal runs it directly. The script removes itself before invoking the CLI. Results stay in memory. No chat text is sent to tinytoken servers or indexed on disk.
+
+| Source | Local metadata | Destination |
+|---|---|---|
+| Claude Code | First 256 KiB of top-level logs in `~/.claude/projects`, looking for CLI entrypoint, working directory, ID and title | Terminal runs `claude --resume <id>` in that folder |
+| Codex CLI | Session header in `~/.codex/sessions` and names in the last 2 MiB of `~/.codex/session_index.jsonl` | Terminal runs `codex resume <id>` |
+| Grok Bot | Visible rows in the last roster under `~/Library/Application Support/Grok Bot/sand-client-persistence` | `grokbot://app/v1/agent?id=<uuid>` |
+| Grok Build | Unarchived `~/.grok/agent-host-daemon/sessions/<uuid>/meta.json` files | `cursor://anysphere.cursor-deeplink/agent?id=<uuid>` |
+
+Grok Build sorts by `updatedAtMs`. Requiring legacy Cursor project membership excluded newer sessions. File modification dates can reflect migration instead of activity. Grok Bot uses `lastActivityAt`. CLI logs can contain prompts, so the reader uses bounded reads and extracts metadata only for display. A CLI origin identifies the creator, not necessarily the last app to open the session.
+
+Local formats and deep links can change. If a source stops working, open its app, check the signed-in account, then refresh Context. Ambiguous Grok Bot rosters are skipped. A successful launch does not guarantee the target conversation loaded. A missing folder or CLI prevents automatic resume.

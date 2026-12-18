@@ -158,26 +158,52 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
 
 @MainActor struct Panel: View {
     @ObservedObject var model: Model
+    @State private var showContext = false
+    @State private var previewChats = false
+    @State private var refreshID = 0
     @State private var expanded: Service?
     var body: some View {
         TimelineView(.periodic(from:.now,by:30)) { context in
             VStack(spacing:0) {
-                HStack {
-                    Text(model.demo ? "tinytoken · Demo" : "tinytoken").fontWeight(.semibold)
-                    Spacer()
-                    if !model.loading.isEmpty { ProgressView().controlSize(.small) }
-                    Button { model.refresh() } label: { Image(systemName:"arrow.clockwise") }
-                        .buttonStyle(.plain).disabled(model.demo || model.enabled.isEmpty).help("Refresh connected providers")
-                }.padding(.vertical,13)
-                ForEach(Service.allCases) { s in
+                ZStack {
+                    HStack(alignment:.center,spacing:8) {
+                        Text("tinytoken").fontWeight(.semibold)
+                        Spacer()
+                        if model.demo || previewChats {
+                            Text("Demo").font(.caption).foregroundStyle(.secondary)
+                        } else if !model.loading.isEmpty {
+                            ProgressView().controlSize(.small)
+                        }
+                        Button { if showContext { refreshID += 1 } else { model.refresh() } } label: {
+                            Image(systemName:"arrow.clockwise").frame(width:22,height:24)
+                        }
+                        .buttonStyle(.plain).disabled(model.demo || previewChats || (!showContext && model.enabled.isEmpty))
+                        .help(showContext ? "Refresh chats" : "Refresh connected providers")
+                    }
+                    HStack(spacing:0) {
+                        tab("Usage",context:false)
+                        tab("Context",context:true)
+                    }
+                    .padding(2)
+                    .background(.primary.opacity(0.09),in:RoundedRectangle(cornerRadius:8))
+                }.padding(.vertical,10)
+                if showContext {
                     Divider()
-                    provider(s,context.date).padding(.vertical,11)
+                    ContextPane(now:context.date, demo:model.demo || previewChats, refresh:refreshID) { previewChats = true }
+                        .id(model.demo || previewChats)
+                } else {
+                    ForEach(Service.allCases) { s in
+                        Divider()
+                        provider(s,context.date).padding(.vertical,11)
+                    }
                 }
                 Divider()
                 HStack {
                     Toggle("Open at login",isOn:Binding(get:{ model.openAtLogin },set:{ model.setOpenAtLogin($0) })).toggleStyle(.checkbox)
                     Spacer()
-                    if model.demo || !model.connected {
+                    if previewChats {
+                        Button("Exit demo") { previewChats = false }
+                    } else if model.demo || (!showContext && !model.connected) {
                         Button(model.demo ? "Exit demo" : "Demo") { expanded = nil; model.toggleDemo() }
                     }
                     Button("Quit") { NSApp.terminate(nil) }.keyboardShortcut("q")
@@ -186,8 +212,23 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
                     Text(note).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
                         .frame(maxWidth:.infinity,alignment:.leading).padding(.bottom,12)
                 }
-            }.padding(.horizontal,16).frame(width:348)
-        }.onReceive(NotificationCenter.default.publisher(for:NSWindow.didBecomeKeyNotification)) { _ in model.retryFailed(); model.syncOpenAtLogin() }
+            }.padding(.horizontal,16).frame(width:348).tint(.black)
+        }.onDisappear { showContext = false; previewChats = false; expanded = nil }
+        .onChange(of:showContext) { _,on in if !on { previewChats = false } }
+        .onReceive(NotificationCenter.default.publisher(for:NSWindow.didBecomeKeyNotification)) { _ in model.retryFailed(); model.syncOpenAtLogin() }
+    }
+
+    private func tab(_ title:String,context:Bool) -> some View {
+        let selected = showContext == context
+        return Button { showContext = context } label: {
+            Text(title).fontWeight(selected ? .medium : .regular)
+                .foregroundStyle(selected ? Color.white : Color.primary)
+                .frame(width:70,height:24)
+                .background(selected ? Color.black : Color.clear,in:RoundedRectangle(cornerRadius:6))
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
     func bar(_ label:String,value:Double,text:String,trailing:String,alert:Bool) -> some View {
