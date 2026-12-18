@@ -1,9 +1,11 @@
 <img src="assets/icon.png" width="128" alt="tinytoken app icon">
 
-# tinytoken: Track AI agent usage & resume chats from your Mac menu bar
+# tinytoken: Claude Code, Codex and Grok usage limits in your Mac menu bar
 
 [![Build](https://github.com/junetic/tinytoken/actions/workflows/mac.yml/badge.svg)](https://github.com/junetic/tinytoken/actions/workflows/mac.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
+**Track AI agent usage & resume chats from your Mac menu bar.**
 
 See how close you are to your AI usage limits, and when they reset, right in the menu bar without clicking. Search and reopen recent agent conversations across Claude Code, Codex, Grok Bot and Grok Build without switching between apps.
 
@@ -82,6 +84,18 @@ Recent reads local metadata when you open or refresh the tab. Chats without a ti
 
 ### How do I check my Claude Code usage limit on a Mac?
 Run `/usage` in Claude Code, or use tinytoken to keep the session and weekly percentages in your menu bar.
+
+### How do I check my Codex usage limit?
+Run `/status` in the Codex CLI, or use tinytoken to see the session and weekly percentages in your menu bar. It reads them from the Codex CLI, app or editor extension.
+
+### When does Claude Code's weekly limit reset?
+It depends on your account. `/usage` in Claude Code shows the reset time, and tinytoken shows a countdown for both the session and weekly limits.
+
+### How do I resume a Claude Code or Codex session?
+Run `claude --resume` or `codex resume` in the project's folder and pick a session. Or open tinytoken's **Recent** tab and click the chat: it opens Terminal in the right folder and resumes it.
+
+### How do I find an old Claude Code conversation?
+Open **Recent** and search by title or project. It lists sessions from Claude Code, Codex CLI, Grok Bot and Grok Build together, newest first.
 
 ### Does checking usage cost tokens?
 No. tinytoken only asks for usage figures. It never sends a prompt to a model.
