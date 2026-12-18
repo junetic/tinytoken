@@ -53,7 +53,7 @@ struct ContextPane: View {
     }
     private var settings: some View {
         VStack(alignment:.leading,spacing:12) {
-            Text(editing ? "Context sources" : "Pick up where you left off").font(.headline)
+            Text(editing ? "Recent sources" : "Pick up where you left off").font(.headline)
             Text("Choose which apps to read recent chats from. Titles and project names stay on this Mac.").foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
             ForEach(Service.allCases) { s in
                 Toggle(isOn:Binding(get:{ choices.contains(s) },set:{ on in
@@ -97,10 +97,10 @@ struct ContextPane: View {
             }.padding(7).background(.primary.opacity(0.06),in:RoundedRectangle(cornerRadius:7))
             if loading { ProgressView().controlSize(.small) }
             Button { choices = enabled; editing = true } label: { Image(systemName:"gearshape") }
-                .buttonStyle(.plain).disabled(demo).help("Context sources")
+                .buttonStyle(.plain).disabled(demo).help("Recent sources")
         }.background(Button("Find") { focused = true }.keyboardShortcut("f").hidden())
         if let issue { Text(issue).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true) }
-        if !failures.isEmpty { Text("Couldn’t read "+failures.joined(separator:", ")+". Open the app or check Context sources.").font(.caption).fixedSize(horizontal:false,vertical:true) }
+        if !failures.isEmpty { Text("Couldn’t read "+failures.joined(separator:", ")+". Open the app or check Recent sources.").font(.caption).fixedSize(horizontal:false,vertical:true) }
         ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(alignment:.leading,spacing:0) {

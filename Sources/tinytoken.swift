@@ -32,6 +32,8 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
     @Published var updated: [Service:Date] = [:]
     @Published var problem: [Service:String] = [:]
     @Published var demo = false
+    /// Set by the `-screenshot` launch argument: demo data without demo controls.
+    var screenshot = false
     @Published var enabled = Set(Service.allCases.filter { UserDefaults.standard.bool(forKey:$0.rawValue) })
     @Published var openAtLogin = SMAppService.mainApp.status == .enabled
     @Published var loginNote: String?
@@ -176,7 +178,7 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
                     HStack(alignment:.center,spacing:8) {
                         Text("tinytoken").fontWeight(.semibold)
                         Spacer()
-                        if model.demo || previewChats {
+                        if (model.demo || previewChats) && !model.screenshot {
                             Text("Demo").font(.caption).foregroundStyle(.secondary)
                         } else if !model.loading.isEmpty {
                             ProgressView().controlSize(.small)
@@ -184,12 +186,12 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
                         Button { if showContext { refreshID += 1 } else { model.refresh() } } label: {
                             Image(systemName:"arrow.clockwise").frame(width:22,height:24)
                         }
-                        .buttonStyle(.plain).disabled(model.demo || previewChats || (!showContext && model.enabled.isEmpty))
+                        .buttonStyle(.plain).disabled(!model.screenshot && (model.demo || previewChats || (!showContext && model.enabled.isEmpty)))
                         .help(showContext ? "Refresh chats" : "Refresh connected providers")
                     }
                     HStack(spacing:0) {
                         tab("Usage",context:false)
-                        tab("Context",context:true)
+                        tab("Recent",context:true)
                     }
                     .padding(2)
                     .background(.primary.opacity(0.09),in:RoundedRectangle(cornerRadius:8))
@@ -210,11 +212,11 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
                     Divider()
                 }
                 HStack {
-                    Toggle("Open at login",isOn:Binding(get:{ model.openAtLogin },set:{ model.setOpenAtLogin($0) })).toggleStyle(.checkbox)
+                    Toggle("Open at login",isOn:Binding(get:{ model.openAtLogin && !model.screenshot },set:{ model.setOpenAtLogin($0) })).toggleStyle(.checkbox)
                     Spacer()
                     if previewChats {
                         Button("Exit demo") { previewChats = false }
-                    } else if model.demo || (!showContext && !model.connected) {
+                    } else if !model.screenshot && (model.demo || (!showContext && !model.connected)) {
                         Button(model.demo ? "Exit demo" : "Demo") { expanded = nil; model.toggleDemo() }
                     }
                     Button { showKeys.toggle() } label: {
@@ -340,6 +342,16 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
         popover.delegate = self
         observer = model.objectWillChange.receive(on:DispatchQueue.main).sink { [weak self] _ in self?.updateIcon() }
         updateIcon()
+        // `-screenshot usage|recent [-appearance dark]` opens that tab with demo data, for README images.
+        if let shot = UserDefaults.standard.string(forKey:"screenshot") {
+            if UserDefaults.standard.string(forKey:"appearance") == "dark" { NSApp.appearance = NSAppearance(named:.darkAqua) }
+            else { NSApp.appearance = NSAppearance(named:.aqua) }
+            model.screenshot = true
+            model.toggleDemo()
+            tab.destination = shot == "recent" ? .context : .usage
+            showShot()
+            return
+        }
         shortcuts.onPress = { [weak self] destination in self?.press(destination) }
         shortcuts.start()
         arrows = NSEvent.addLocalMonitorForEvents(matching:.keyDown) { [weak self] event in
@@ -401,6 +413,36 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
         if destination == .usage { DispatchQueue.main.async { window?.makeFirstResponder(nil) } }
     }
 
+    /// A standalone window that looks like the popover, since the status item can be hidden behind the notch.
+    private var shot: NSWindow?
+    private func showShot() {
+        let hosting = NSHostingView(rootView:Panel(model:model,shortcuts:shortcuts,tab:tab))
+        let size = hosting.fittingSize
+        // A solid background keeps the desktop from showing through.
+        let background = NSView(frame:NSRect(origin:.zero,size:size))
+        background.wantsLayer = true
+        background.layer?.cornerRadius = 12
+        background.layer?.masksToBounds = true
+        background.layer?.borderWidth = 1
+        // Layer colors don't follow the appearance, so resolve them in the one the app uses.
+        NSApp.effectiveAppearance.performAsCurrentDrawingAppearance {
+            background.layer?.backgroundColor = NSColor.windowBackgroundColor.cgColor
+            background.layer?.borderColor = NSColor.separatorColor.cgColor
+        }
+        hosting.frame = background.bounds
+        background.addSubview(hosting)
+        let window = ShotWindow(contentRect:background.frame,styleMask:[.borderless],backing:.buffered,defer:false)
+        window.isOpaque = false
+        window.backgroundColor = .clear
+        window.hasShadow = false
+        window.contentView = background
+        window.center()
+        NSApp.activate()
+        window.makeKeyAndOrderFront(nil)
+        window.makeFirstResponder(nil)
+        shot = window
+    }
+
     func popoverDidClose(_ notification:Notification) {
         popover.contentViewController = nil
     }
@@ -410,6 +452,11 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
         if let arrows { NSEvent.removeMonitor(arrows) }
         polling?.cancel()
     }
+}
+
+/// Borderless windows can't become key by default, and an inactive window greys out its controls.
+final class ShotWindow: NSWindow {
+    override var canBecomeKey: Bool { true }
 }
 
 @main @MainActor struct TinyToken: App {

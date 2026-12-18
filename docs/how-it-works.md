@@ -37,7 +37,7 @@ It saves only percentages and reset times, to `~/.tinytoken/claude.json`.
 | File | Purpose |
 |---|---|
 | `tinytoken.swift` | App and menu |
-| `Context.swift`, `History.swift` | Context tab and reading recent chats |
+| `Context.swift`, `History.swift` | Recent tab and reading recent chats |
 | `Shortcuts.swift` | Global shortcuts and their settings |
 | `Providers.swift` | Provider list and how each is read |
 | `Claude.swift`, `Codex.swift`, `Login.swift` | Reading Claude, Codex and Grok |
@@ -45,9 +45,9 @@ It saves only percentages and reset times, to `~/.tinytoken/claude.json`.
 | `Quota.swift`, `Snapshot.swift`, `StatusHelper.swift` | Data types and the status line fallback |
 | `Logos.swift` | Provider logos |
 
-## Context
+## Recent chats
 
-The optional Context tab reads selected sources when opened or refreshed. It has no polling timer. Source choices live in UserDefaults. CLI resume writes a private temporary `.command` file containing the quoted folder, executable path, resume flag and session ID. Terminal runs it directly. The script removes itself before invoking the CLI. Results stay in memory. No chat text is sent to tinytoken servers or indexed on disk.
+The optional Recent tab reads selected sources when opened or refreshed. It has no polling timer. Source choices live in UserDefaults. CLI resume writes a private temporary `.command` file containing the quoted folder, executable path, resume flag and session ID. Terminal runs it directly. The script removes itself before invoking the CLI. Results stay in memory. No chat text is sent to tinytoken servers or indexed on disk.
 
 | Source | Local metadata | Destination |
 |---|---|---|
@@ -58,4 +58,4 @@ The optional Context tab reads selected sources when opened or refreshed. It has
 
 Grok Build sorts by `updatedAtMs`. Requiring legacy Cursor project membership excluded newer sessions. File modification dates can reflect migration instead of activity. Grok Bot uses `lastActivityAt`. CLI logs can contain prompts, so the reader uses bounded reads and extracts metadata only for display. A CLI origin identifies the creator, not necessarily the last app to open the session.
 
-Local formats and deep links can change. If a source stops working, open its app, check the signed-in account, then refresh Context. Ambiguous Grok Bot rosters are skipped. A successful launch does not guarantee the target conversation loaded. A missing folder or CLI prevents automatic resume.
+Local formats and deep links can change. If a source stops working, open its app, check the signed-in account, then refresh Recent. Ambiguous Grok Bot rosters are skipped. A successful launch does not guarantee the target conversation loaded. A missing folder or CLI prevents automatic resume.

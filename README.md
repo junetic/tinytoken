@@ -5,25 +5,22 @@
 [![Build](https://github.com/junetic/tinytoken/actions/workflows/mac.yml/badge.svg)](https://github.com/junetic/tinytoken/actions/workflows/mac.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-See how close you are to your AI usage limits without clicking. Open **Context** to find a recent chat by project or title and pick up where you left off.
+See how close you are to your AI usage limits without clicking. Open **Recent** to find a chat by project or title and pick up where you left off.
 
 Supports Claude, Codex, Grok Bot and Grok Build. Free, open source, native Swift.
 
 **[Download tinytoken](https://github.com/junetic/tinytoken/releases/latest/download/tinytoken.zip)** for macOS 14 or later (Apple silicon or Intel)
 
-**Context** and **global shortcuts** are in the [source build](#build-from-source). The current release download may still show Usage only.
+**Recent** and **global shortcuts** are in the [source build](#build-from-source) for now. The current release download shows Usage only.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/screenshot-dark.png">
-  <img src="assets/screenshot-light.png" width="348" alt="tinytoken menu showing session and weekly usage limits for Codex, Claude, Grok Bot and Grok Build, with sample data">
-</picture>
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/context-dark.png">
-  <img src="assets/context-light.png" width="348" alt="Context showing sample chats by project, provider and last activity time">
+  <img src="assets/screenshot-light.png" width="720" alt="tinytoken's Usage tab with session and weekly limits for Codex, Claude, Grok Bot and Grok Build, next to its Recent tab listing chats by project, with sample data">
 </picture>
 
 - **Every limit your plan has:** session, weekly or monthly, with a reset countdown
 - **Alerts** when a limit reaches 80%, and when it resets
+- **Recent chats** from Claude Code, Codex CLI, Grok Bot and Grok Build, searchable and one click to reopen
 - **Global shortcuts** to open or close either tab from anywhere
 - **Uses the logins already on your Mac:** no API keys or new accounts
 - **Private:** no server, analytics or telemetry
@@ -49,20 +46,15 @@ cd tinytoken
 | Shortcut | Opens |
 |---|---|
 | ⌘⌥T | Usage |
-| ⌘⌥⇧T | Context with search focused, or setup on first use |
+| ⌘⌥⇧T | Recent with search focused, or setup on first use |
 
-Press a shortcut again to close the menu, or press the other one to switch tabs. While the menu is open, ← and → also switch tabs. In Context search, they move the cursor once you've typed something.
+Press a shortcut again to close the menu, or press the other one to switch tabs. While the menu is open, ← and → also switch tabs. In Recent search, they move the cursor once you've typed something.
 
 Click the keyboard button in the footer to change the modifiers and letter or disable either shortcut. The keys use US keyboard positions. ⌘⌥T can override Finder’s toolbar toggle. If registration fails, click the warning triangle to retry or change the combination.
 
-## Set up Context
+## Recent chats
 
-Choose **Context** and select the apps you want to include. Click **Show recent chats** or **Try demo** to explore with fictional chats. Use the gear to change sources. Deselect all and save to turn Context off. Usage tracking is independent.
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/context-setup-dark.png">
-  <img src="assets/context-setup-light.png" width="348" alt="Optional Context setup with all four sources off">
-</picture>
+Choose **Recent** and select the apps you want to include. Click **Show recent chats** or **Try demo** to explore with fictional chats. Use the gear to change sources. Deselect all and save to turn Recent off. Usage tracking is independent.
 
 Search by title, project or provider. Hover for the full timestamp and folder. Click a result to reopen it, or use ↑, ↓ and Return in search. Right-click to copy a session ID or CLI command.
 
@@ -77,7 +69,7 @@ CLI chats open in Terminal using a temporary executable file that removes itself
 
 ### Where do titles and times come from?
 
-Context reads local metadata when you open or refresh the tab. Chats without a title may show a project and date. Grok reports activity times. CLI times reflect local transcript changes. Copying a transcript can change its time. Context keeps results in memory and makes no model requests. Opening a chat hands it to its original provider, which may connect to its own service.
+Recent reads local metadata when you open or refresh the tab. Chats without a title may show a project and date. Grok reports activity times. CLI times reflect local transcript changes. Copying a transcript can change its time. Recent keeps results in memory and makes no model requests. Opening a chat hands it to its original provider, which may connect to its own service.
 
 ## Usage providers
 
@@ -114,7 +106,7 @@ Grok usage comes from undocumented endpoints, so an app update can break it. [Ho
 
 ## Contributing
 
-Issues and pull requests are welcome. `./build.sh` runs the tests and builds the app. To add a provider, start in [`Sources/Providers.swift`](Sources/Providers.swift).
+Issues and pull requests are welcome. `./build.sh` runs the tests and builds the app, and `./screenshots.sh` then regenerates the README images. To add a provider, start in [`Sources/Providers.swift`](Sources/Providers.swift).
 
 ## License
 

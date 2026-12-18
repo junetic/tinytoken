@@ -3,7 +3,7 @@ import Carbon.HIToolbox
 
 enum Destination: Int, CaseIterable {
     case usage = 1, context
-    var title: String { self == .usage ? "Usage" : "Context" }
+    var title: String { self == .usage ? "Usage" : "Recent" }
     var preference: String { "shortcut."+title }
     var standard: Combination { Combination(letter:"T",modifiers:self == .usage ? .commandOption : .commandOptionShift) }
 }
