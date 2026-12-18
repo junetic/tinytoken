@@ -1,13 +1,13 @@
 <img src="assets/icon.png" width="128" alt="tinytoken app icon">
 
-# tinytoken: Minimal AI usage indicators and recent chats in your Mac menu bar
+# tinytoken: Track AI agent usage & resume chats from your Mac menu bar
 
 [![Build](https://github.com/junetic/tinytoken/actions/workflows/mac.yml/badge.svg)](https://github.com/junetic/tinytoken/actions/workflows/mac.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-See how close you are to your AI usage limits without clicking. Open **Recent** to find a chat by project or title and pick up where you left off.
+See how close you are to your AI usage limits, and when they reset, right in the menu bar without clicking. Search and reopen recent agent conversations across Claude Code, Codex, Grok Bot and Grok Build without switching between apps.
 
-Supports Claude, Codex, Grok Bot and Grok Build. Free, open source, native Swift.
+Global keyboard shortcuts, native Mac app, free and open source.
 
 **[Download tinytoken](https://github.com/junetic/tinytoken/releases/latest/download/tinytoken.zip)** for macOS 14 or later (Apple silicon or Intel)
 
