@@ -277,8 +277,11 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
                         model.fetch(s,interactive:true)
                     }
                         .controlSize(.small).disabled(model.demo)
-                } else {
-                    Text(model.stale(s,now) ? "Stale" : "Resets in").foregroundStyle(.secondary).font(.caption)
+                } else if model.stale(s,now) {
+                    Text("Stale").foregroundStyle(.secondary).font(.caption)
+                } else if s == Service.allCases.first(where:{ !(model.rows[$0] ?? []).isEmpty && !model.stale($0,now) }) {
+                    // A column heading for the countdowns, shown once above the first live ones.
+                    Text("Resets in").foregroundStyle(.secondary.opacity(0.75)).font(.caption)
                 }
             }
             ForEach(windows.indices,id:\.self) { i in

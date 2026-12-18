@@ -11,8 +11,6 @@ Supports Claude, Codex, Grok Bot and Grok Build. Free, open source, native Swift
 
 **[Download tinytoken](https://github.com/junetic/tinytoken/releases/latest/download/tinytoken.zip)** for macOS 14 or later (Apple silicon or Intel)
 
-**Recent** and **global shortcuts** are in the [source build](#build-from-source) for now. The current release download shows Usage only.
-
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/screenshot-dark.png">
   <img src="assets/screenshot-light.png" width="720" alt="tinytoken's Usage tab with session and weekly limits for Codex, Claude, Grok Bot and Grok Build, next to its Recent tab listing chats by project, with sample data">
