@@ -11,7 +11,7 @@ Supports Claude, Codex, Grok Bot and Grok Build. Free, open source, native Swift
 
 **[Download tinytoken](https://github.com/junetic/tinytoken/releases/latest/download/tinytoken.zip)** for macOS 14 or later (Apple silicon or Intel)
 
-**Context preview** is available in the [source build](#build-from-source). The current release download may still show Usage only.
+**Context** and **global shortcuts** are in the [source build](#build-from-source). The current release download may still show Usage only.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/screenshot-dark.png">
@@ -24,6 +24,7 @@ Supports Claude, Codex, Grok Bot and Grok Build. Free, open source, native Swift
 
 - **Every limit your plan has:** session, weekly or monthly, with a reset countdown
 - **Alerts** when a limit reaches 80%, and when it resets
+- **Global shortcuts** to open or close either tab from anywhere
 - **Uses the logins already on your Mac:** no API keys or new accounts
 - **Private:** no server, analytics or telemetry
 - **Native Swift**, with no third-party dependencies
@@ -43,6 +44,17 @@ cd tinytoken
 ./build.sh && open build/tinytoken.app
 ```
 
+## Global shortcuts
+
+| Shortcut | Opens |
+|---|---|
+| ⌘⌥T | Usage |
+| ⌘⌥⇧T | Context with search focused, or setup on first use |
+
+Press a shortcut again to close the menu, or press the other one to switch tabs. While the menu is open, ← and → also switch tabs. In Context search, they move the cursor once you've typed something.
+
+Click the keyboard button in the footer to change the modifiers and letter or disable either shortcut. The keys use US keyboard positions. ⌘⌥T can override Finder’s toolbar toggle. If registration fails, click the warning triangle to retry or change the combination.
+
 ## Set up Context
 
 Choose **Context** and select the apps you want to include. Click **Show recent chats** or **Try demo** to explore with fictional chats. Use the gear to change sources. Deselect all and save to turn Context off. Usage tracking is independent.
@@ -52,7 +64,7 @@ Choose **Context** and select the apps you want to include. Click **Show recent 
   <img src="assets/context-setup-light.png" width="348" alt="Optional Context setup with all four sources off">
 </picture>
 
-Search by title, project or provider. Hover for the full timestamp and folder. Click a result to reopen it, or use the arrow keys and Return in search. Right-click to copy a session ID or CLI command.
+Search by title, project or provider. Hover for the full timestamp and folder. Click a result to reopen it, or use ↑, ↓ and Return in search. Right-click to copy a session ID or CLI command.
 
 | Source | Opens in | Included chats |
 |---|---|---|

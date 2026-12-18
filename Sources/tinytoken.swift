@@ -1,5 +1,7 @@
 import SwiftUI
 import AppKit
+import Combine
+import Carbon.HIToolbox
 import ServiceManagement
 import UserNotifications
 
@@ -120,18 +122,12 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
     }
 }
 
-@MainActor struct Icon: View {
-    @ObservedObject var model: Model
-    var body: some View {
-        // Tracked providers keep their place even without a current reading, so bars never shift.
+@MainActor enum Icon {
+    static func image(_ model:Model) -> NSImage? {
         let levels = Service.allCases.filter { model.demo || model.enabled.contains($0) }.map { s in
             model.stale(s, Date()) ? nil : model.rows[s]?.closest?.usedPercent
         }
-        HStack(spacing: 2) {
-            if levels.allSatisfy({ $0 == nil }) { Image(systemName:"chart.bar.fill") }
-            else { Image(nsImage:Self.bars(levels)) }
-            if model.demo { Text("D").font(.caption2) }
-        }
+        return levels.allSatisfy({ $0 == nil }) ? NSImage(systemSymbolName:"chart.bar.fill",accessibilityDescription:"tinytoken") : bars(levels)
     }
     /// Menu bar labels render only images and text. SwiftUI shapes come out blank, hiding the whole item.
     static func bars(_ levels:[Double?]) -> NSImage {
@@ -156,9 +152,20 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
     }
 }
 
+/// The panel's selected tab, shared so shortcuts and arrow keys can change it while it's open.
+@MainActor final class PanelTab: ObservableObject {
+    @Published var destination = Destination.usage
+}
+
 @MainActor struct Panel: View {
     @ObservedObject var model: Model
-    @State private var showContext = false
+    @ObservedObject var shortcuts: Shortcuts
+    @ObservedObject var tab: PanelTab
+    private var showContext: Bool {
+        get { tab.destination == .context }
+        nonmutating set { tab.destination = newValue ? .context : .usage }
+    }
+    @State private var showKeys = false
     @State private var previewChats = false
     @State private var refreshID = 0
     @State private var expanded: Service?
@@ -198,6 +205,10 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
                     }
                 }
                 Divider()
+                if showKeys {
+                    ShortcutSettings(shortcuts:shortcuts)
+                    Divider()
+                }
                 HStack {
                     Toggle("Open at login",isOn:Binding(get:{ model.openAtLogin },set:{ model.setOpenAtLogin($0) })).toggleStyle(.checkbox)
                     Spacer()
@@ -206,6 +217,9 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
                     } else if model.demo || (!showContext && !model.connected) {
                         Button(model.demo ? "Exit demo" : "Demo") { expanded = nil; model.toggleDemo() }
                     }
+                    Button { showKeys.toggle() } label: {
+                        Image(systemName:shortcuts.problems.isEmpty ? "keyboard" : "exclamationmark.triangle")
+                    }.help("Global shortcuts").accessibilityLabel("Global shortcuts")
                     Button("Quit") { NSApp.terminate(nil) }.keyboardShortcut("q")
                 }.controlSize(.small).padding(.vertical,12)
                 if let note = model.loginNote {
@@ -213,8 +227,8 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
                         .frame(maxWidth:.infinity,alignment:.leading).padding(.bottom,12)
                 }
             }.padding(.horizontal,16).frame(width:348).tint(.black)
-        }.onDisappear { showContext = false; previewChats = false; expanded = nil }
-        .onChange(of:showContext) { _,on in if !on { previewChats = false } }
+        }
+.onChange(of:showContext) { _,on in if !on { previewChats = false } }
         .onReceive(NotificationCenter.default.publisher(for:NSWindow.didBecomeKeyNotification)) { _ in model.retryFailed(); model.syncOpenAtLogin() }
     }
 
@@ -228,6 +242,7 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .help(title+" · "+shortcuts.value(context ? .context : .usage).label)
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
@@ -306,19 +321,98 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
     }
 }
 
-@main @MainActor struct TinyToken: App {
-    @StateObject private var model = Model()
-    var body: some Scene {
-        MenuBarExtra {
-            Panel(model:model)
-        } label: {
-            Icon(model:model).task {
-                Notifier.shared.start()
-                while !Task.isCancelled {
-                    model.refresh()
-                    do { try await Task.sleep(nanoseconds:300_000_000_000) } catch { return }
-                }
+/// Own the status button so a shortcut can open its popover on a specific tab.
+@MainActor final class MenuController: NSObject, NSApplicationDelegate, NSPopoverDelegate {
+    private let model = Model()
+    private let shortcuts = Shortcuts()
+    private let popover = NSPopover()
+    private lazy var item = NSStatusBar.system.statusItem(withLength:NSStatusItem.variableLength)
+    private var observer: AnyCancellable?
+    private var polling: Task<Void,Never>?
+    private let tab = PanelTab()
+    private var arrows: Any?
+
+    func applicationDidFinishLaunching(_ notification:Notification) {
+        item.button?.target = self
+        item.button?.action = #selector(toggleMenu)
+        popover.behavior = .transient
+        popover.animates = false
+        popover.delegate = self
+        observer = model.objectWillChange.receive(on:DispatchQueue.main).sink { [weak self] _ in self?.updateIcon() }
+        updateIcon()
+        shortcuts.onPress = { [weak self] destination in self?.press(destination) }
+        shortcuts.start()
+        arrows = NSEvent.addLocalMonitorForEvents(matching:.keyDown) { [weak self] event in
+            self?.arrow(event) == true ? nil : event
+        }
+        Notifier.shared.start()
+        polling = Task { [weak self] in
+            while !Task.isCancelled {
+                self?.model.refresh()
+                try? await Task.sleep(nanoseconds:300_000_000_000)
             }
-        }.menuBarExtraStyle(.window)
+        }
     }
+
+    private func updateIcon() {
+        item.button?.image = Icon.image(model)
+        item.button?.imagePosition = model.demo ? .imageLeading : .imageOnly
+        item.button?.title = model.demo ? " D" : ""
+    }
+
+    @objc private func toggleMenu() {
+        if popover.isShown { popover.performClose(nil) } else { present(.usage) }
+    }
+
+    /// A shortcut closes the popover when it's already showing that tab, and otherwise opens or switches to it.
+    private func press(_ destination:Destination) {
+        if popover.isShown && tab.destination == destination { popover.performClose(nil) } else { present(destination) }
+    }
+
+    /// Left and right pick the Usage and Context tabs, unless they'd move the cursor in a text field.
+    private func arrow(_ event:NSEvent) -> Bool {
+        guard popover.isShown, event.window === popover.contentViewController?.view.window,
+              event.modifierFlags.intersection([.command,.option,.control,.shift]).isEmpty else { return false }
+        let destination: Destination
+        switch Int(event.keyCode) {
+        case kVK_LeftArrow: destination = .usage
+        case kVK_RightArrow: destination = .context
+        default: return false
+        }
+        if let editor = event.window?.firstResponder as? NSText, !editor.string.isEmpty { return false }
+        tab.destination = destination
+        return true
+    }
+
+    private func present(_ destination:Destination) {
+        guard let button = item.button else { return }
+        tab.destination = destination
+        NSApp.activate()
+        if !popover.isShown {
+            let controller = NSHostingController(rootView:Panel(model:model,shortcuts:shortcuts,tab:tab))
+            controller.sizingOptions = [.preferredContentSize,.intrinsicContentSize]
+            popover.contentViewController = controller
+            popover.show(relativeTo:button.bounds,of:button,preferredEdge:.minY)
+        }
+        let window = popover.contentViewController?.view.window
+        window?.makeKey()
+        // Opening shouldn't put the focus ring on the first button. The Context tab focuses its search field itself.
+        // AppKit picks the first key view after this run loop turn, so clear it on the next one.
+        if destination == .usage { DispatchQueue.main.async { window?.makeFirstResponder(nil) } }
+    }
+
+    func popoverDidClose(_ notification:Notification) {
+        popover.contentViewController = nil
+    }
+
+    func applicationWillTerminate(_ notification:Notification) {
+        shortcuts.stop()
+        if let arrows { NSEvent.removeMonitor(arrows) }
+        polling?.cancel()
+    }
+}
+
+@main @MainActor struct TinyToken: App {
+    @NSApplicationDelegateAdaptor(MenuController.self) private var menu
+    var body: some Scene { Settings { EmptyView() } }
 }

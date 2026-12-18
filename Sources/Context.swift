@@ -85,6 +85,7 @@ struct ContextPane: View {
             HStack(spacing:5) {
                 Image(systemName:"magnifyingglass").foregroundStyle(.secondary)
                 TextField("Search chats or projects",text:$search).textFieldStyle(.plain).focused($focused)
+                    .onAppear { DispatchQueue.main.async { focused = true } }
                     .onSubmit { if let row = visible.first(where:{ $0.id == selected }) ?? visible.first { open(row) } }
                     .onKeyPress(.downArrow) { move(1,visible); return .handled }
                     .onKeyPress(.upArrow) { move(-1,visible); return .handled }

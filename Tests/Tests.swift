@@ -1,6 +1,7 @@
 import AppKit
 @main struct Tests {
     static func main() async {
+        testShortcuts()
         try! testHistory()
         let json = #"[{"usedPercent":28,"windowMinutes":300,"resetsAt":"2025-12-04T19:15:00Z"},{"usedPercent":59,"windowMinutes":10080},{"usedPercent":110}]"#
         let w = Report.parse(Data(json.utf8))

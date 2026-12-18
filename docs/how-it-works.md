@@ -37,6 +37,8 @@ It saves only percentages and reset times, to `~/.tinytoken/claude.json`.
 | File | Purpose |
 |---|---|
 | `tinytoken.swift` | App and menu |
+| `Context.swift`, `History.swift` | Context tab and reading recent chats |
+| `Shortcuts.swift` | Global shortcuts and their settings |
 | `Providers.swift` | Provider list and how each is read |
 | `Claude.swift`, `Codex.swift`, `Login.swift` | Reading Claude, Codex and Grok |
 | `Alerts.swift` | When to notify |
