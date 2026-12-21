@@ -345,12 +345,13 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
         popover.delegate = self
         observer = model.objectWillChange.receive(on:DispatchQueue.main).sink { [weak self] _ in self?.updateIcon() }
         updateIcon()
-        // `-screenshot usage|recent [-appearance dark]` opens that tab with demo data, for README images.
+        // `-screenshot usage|recent|menubar [-appearance dark]` shows demo data in a window, for README images.
         if let shot = UserDefaults.standard.string(forKey:"screenshot") {
             if UserDefaults.standard.string(forKey:"appearance") == "dark" { NSApp.appearance = NSAppearance(named:.darkAqua) }
             else { NSApp.appearance = NSAppearance(named:.aqua) }
             model.screenshot = true
             model.toggleDemo()
+            if shot == "menubar" { showMenuBarShot(); return }
             tab.destination = shot == "recent" ? .context : .usage
             showShot()
             return
@@ -446,6 +447,21 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
         shot = window
     }
 
+    /// A slice of the menu bar with the icon and generic system items, drawn at twice the real size.
+    private func showMenuBarShot() {
+        let bars = Icon.image(model)!
+        let view = MenuBarShot(icon:bars,scale:2)
+        let window = ShotWindow(contentRect:NSRect(origin:.zero,size:view.frame.size),styleMask:[.borderless],backing:.buffered,defer:false)
+        window.isOpaque = false
+        window.backgroundColor = .clear
+        window.hasShadow = false
+        window.contentView = view
+        window.center()
+        NSApp.activate()
+        window.makeKeyAndOrderFront(nil)
+        shot = window
+    }
+
     func popoverDidClose(_ notification:Notification) {
         popover.contentViewController = nil
     }
@@ -454,6 +470,42 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
         shortcuts.stop()
         if let arrows { NSEvent.removeMonitor(arrows) }
         polling?.cancel()
+    }
+}
+
+/// Draws a menu bar slice for the README: the tinytoken icon, then Wi-Fi, battery, Control Center and the clock.
+final class MenuBarShot: NSView {
+    private let icon: NSImage
+    private let scale: CGFloat
+    init(icon:NSImage,scale:CGFloat) {
+        self.icon = icon
+        self.scale = scale
+        super.init(frame:NSRect(x:0,y:0,width:300*scale,height:28*scale))
+    }
+    required init?(coder:NSCoder) { nil }
+
+    override func draw(_ dirtyRect:NSRect) {
+        let dark = effectiveAppearance.bestMatch(from:[.aqua,.darkAqua]) == .darkAqua
+        let shape = NSBezierPath(roundedRect:bounds.insetBy(dx:0.5,dy:0.5),xRadius:8*scale,yRadius:8*scale)
+        NSColor(white:dark ? 0.13 : 0.96,alpha:1).setFill()
+        shape.fill()
+        NSColor.separatorColor.setStroke()
+        shape.lineWidth = 1
+        shape.stroke()
+        let mid = bounds.midY
+        var x = 16*scale
+        // The icon keeps its own colours: labelColor bars, and orange at 80% or more.
+        let size = NSSize(width:icon.size.width*scale,height:icon.size.height*scale)
+        icon.draw(in:NSRect(x:x,y:mid-size.height/2,width:size.width,height:size.height))
+        x += size.width+18*scale
+        let symbol = NSImage.SymbolConfiguration(pointSize:13*scale,weight:.regular).applying(.init(hierarchicalColor:.labelColor))
+        for name in ["wifi","battery.75percent","switch.2"] {
+            guard let image = NSImage(systemSymbolName:name,accessibilityDescription:nil)?.withSymbolConfiguration(symbol) else { continue }
+            image.draw(in:NSRect(x:x,y:mid-image.size.height/2,width:image.size.width,height:image.size.height))
+            x += image.size.width+16*scale
+        }
+        let clock = NSAttributedString(string:"Mon Dec 21  9:41 AM",attributes:[.font:NSFont.systemFont(ofSize:13*scale,weight:.medium),.foregroundColor:NSColor.labelColor])
+        clock.draw(at:NSPoint(x:x,y:mid-clock.size().height/2))
     }
 }
 

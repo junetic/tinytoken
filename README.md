@@ -14,10 +14,18 @@ Global keyboard shortcuts, native Mac app, free and open source.
 **[Download tinytoken](https://github.com/junetic/tinytoken/releases/latest/download/tinytoken.zip)** for macOS 14 or later (Apple silicon or Intel)
 
 <picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/menubar-dark.png">
+  <img src="assets/menubar-light.png" width="480" alt="tinytoken's menu bar icon: four thin bars showing how much of each provider's limit is used, one of them orange at 87%, next to the Wi-Fi, battery and clock items">
+</picture>
+
+One thin bar per provider shows how much you've used of the limit closest to running out. A bar turns orange at 80%. Click it for the details below.
+
+<picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/screenshot-dark.png">
   <img src="assets/screenshot-light.png" width="720" alt="tinytoken's Usage tab with session and weekly limits for Codex, Claude, Grok Bot and Grok Build, next to its Recent tab listing chats by project, with sample data">
 </picture>
 
+- **Glanceable menu bar icon:** a minimal bar per provider, so you see your usage without opening anything
 - **Every limit your plan has:** session, weekly or monthly, with a reset countdown
 - **Alerts** when a limit reaches 80%, and when it resets
 - **Recent chats** from Claude Code, Codex CLI, Grok Bot and Grok Build, searchable and one click to reopen
