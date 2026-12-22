@@ -32,6 +32,7 @@ One thin bar per provider shows how much you've used of the limit closest to run
 - **Global shortcuts** to open or close either tab from anywhere
 - **Uses the logins already on your Mac:** no API keys or new accounts
 - **Private:** no server, analytics or telemetry
+- **Update notices:** a daily check of GitHub shows when there's a new version. You can turn it off
 - **Native Swift**, with no third-party dependencies
 
 ## Install
@@ -116,6 +117,9 @@ Claude Code and Codex report usage themselves, so tinytoken never sees those log
 
 ### Why doesn't the number match ChatGPT?
 ChatGPT shows how much is left. tinytoken shows how much is used, so 12% used is 88% left.
+
+### How do I update tinytoken?
+When there's a new version, an **Update** button appears at the bottom of the panel and opens the download page. Quit tinytoken, then replace it in Applications. The daily check asks GitHub for the latest version number and sends nothing about your accounts or usage. To turn it off, click the keyboard button in the footer and untick **Check for updates daily**.
 
 ### Does it work with API keys?
 No. API keys are billed by use and have no plan limits to show.

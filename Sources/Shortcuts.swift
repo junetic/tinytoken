@@ -102,6 +102,7 @@ private func handleShortcut(_ handler:EventHandlerCallRef?,_ event:EventRef?,_ d
 
 struct ShortcutSettings: View {
     @ObservedObject var shortcuts: Shortcuts
+    @ObservedObject var updates: Updates
     var body: some View {
         VStack(alignment:.leading,spacing:8) {
             Text("Global shortcuts").fontWeight(.medium)
@@ -129,6 +130,8 @@ struct ShortcutSettings: View {
                     for d in Destination.allCases { shortcuts.change(d,d.standard) }
                 }
             }.font(.caption)
+            Divider()
+            Toggle("Check for updates daily",isOn:Binding(get:{ updates.enabled },set:{ on in Task { await updates.setEnabled(on) } })).toggleStyle(.checkbox)
         }.controlSize(.small).padding(.vertical,10)
     }
 }

@@ -185,6 +185,7 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
     static let width: CGFloat = 348
     @ObservedObject var model: Model
     @ObservedObject var shortcuts: Shortcuts
+    @ObservedObject var updates: Updates
     @ObservedObject var tab: PanelTab
     private var showContext: Bool {
         get { tab.destination == .context }
@@ -231,8 +232,15 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
                 }
                 Divider()
                 if showKeys {
-                    ShortcutSettings(shortcuts:shortcuts)
+                    ShortcutSettings(shortcuts:shortcuts,updates:updates)
                     Divider()
+                }
+                if let version = updates.available {
+                    HStack {
+                        Text("tinytoken \(version) is available").foregroundStyle(.secondary)
+                        Spacer()
+                        Button("Update ↗") { NSWorkspace.shared.open(Updates.page) }.help("Open the download page")
+                    }.controlSize(.small).padding(.top,12)
                 }
                 HStack {
                     Toggle("Open at login",isOn:Binding(get:{ model.openAtLogin && !model.screenshot },set:{ model.setOpenAtLogin($0) })).toggleStyle(.checkbox)
@@ -244,7 +252,7 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
                     }
                     Button { showKeys.toggle() } label: {
                         Image(systemName:shortcuts.problems.isEmpty ? "keyboard" : "exclamationmark.triangle")
-                    }.help("Global shortcuts").accessibilityLabel("Global shortcuts")
+                    }.help("Shortcuts and updates").accessibilityLabel("Shortcuts and updates")
                     Button("Quit") { NSApp.terminate(nil) }.keyboardShortcut("q")
                 }.controlSize(.small).padding(.vertical,12)
                 if let note = model.loginNote {
@@ -353,6 +361,7 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
 @MainActor final class MenuController: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSWindowDelegate {
     private let model = Model()
     private let shortcuts = Shortcuts()
+    private let updates = Updates()
     private let popover = NSPopover()
     /// Stands in for the popover while the icon is hidden.
     private var window: NSWindow?
@@ -361,6 +370,7 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
     private lazy var item = NSStatusBar.system.statusItem(withLength:NSStatusItem.variableLength)
     private var observer: AnyCancellable?
     private var polling: Task<Void,Never>?
+    private var updateChecks: Task<Void,Never>?
     private let tab = PanelTab()
     private var arrows: Any?
 
@@ -393,6 +403,13 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
             while !Task.isCancelled {
                 self?.model.refresh()
                 try? await Task.sleep(nanoseconds:300_000_000_000)
+            }
+        }
+        updateChecks = Task { [weak self] in
+            while !Task.isCancelled {
+                // Asks GitHub once a day. Waking hourly keeps that on time after the Mac sleeps, and retries failed checks.
+                await self?.updates.check()
+                try? await Task.sleep(nanoseconds:3_600_000_000_000)
             }
         }
         // Keep the window's note current as the icon comes and goes.
@@ -508,7 +525,7 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
         if destination == .usage { DispatchQueue.main.async { shown?.makeFirstResponder(nil) } }
     }
 
-    private var panel: Panel { Panel(model:model,shortcuts:shortcuts,tab:tab) }
+    private var panel: Panel { Panel(model:model,shortcuts:shortcuts,updates:updates,tab:tab) }
 
     private func makeWindow() -> NSWindow {
         let hosting = NSHostingView(rootView:WindowPanel(panel:panel,room:room)
@@ -601,6 +618,7 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
         shortcuts.stop()
         if let arrows { NSEvent.removeMonitor(arrows) }
         polling?.cancel()
+        updateChecks?.cancel()
     }
 }
 

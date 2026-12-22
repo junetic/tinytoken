@@ -22,6 +22,10 @@ tinytoken checks each provider every five minutes, and retries failed ones when 
 - **Grok:** the desktop app's login is tried first, then `cursor-agent`. If the login has expired, open the app to renew it.
 - **Keychain:** approval is tied to the app's signature. `build.sh` signs with your Apple Development certificate if you have one. Set `TINYTOKEN_SIGN_IDENTITY` to choose another, or to `-` for none.
 
+## Updates
+
+tinytoken requests the latest release from `api.github.com` at launch and then once a day. If the version is newer, the panel shows a link to the download page. It never downloads or installs anything itself. A failed check is silent and tries again an hour later. Like any web request, it shows GitHub your IP address. Turn it off with the keyboard button in the footer.
+
 ## Claude status line fallback
 
 Only needed if `claude -p /usage` doesn't work on your version. Add this to `~/.claude/settings.json` with your own path:
@@ -42,6 +46,7 @@ It saves only percentages and reset times, to `~/.tinytoken/claude.json`.
 | `Providers.swift` | Provider list and how each is read |
 | `Claude.swift`, `Codex.swift`, `Login.swift` | Reading Claude, Codex and Grok |
 | `Alerts.swift` | When to notify |
+| `Updates.swift` | Daily check for a new version |
 | `Quota.swift`, `Snapshot.swift`, `StatusHelper.swift` | Data types and the status line fallback |
 | `Logos.swift` | Provider logos |
 
