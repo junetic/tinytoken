@@ -159,7 +159,30 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
     @Published var destination = Destination.usage
 }
 
+/// Whether the icon is missing because the menu bar has no room for it.
+@MainActor final class IconRoom: ObservableObject {
+    @Published var full = false
+}
+
+/// The panel in its stand-in window, with a note while the icon doesn't fit.
+@MainActor struct WindowPanel: View {
+    let panel: Panel
+    @ObservedObject var room: IconRoom
+    var body: some View {
+        VStack(spacing:0) {
+            panel
+            if room.full {
+                Divider()
+                Text("The menu bar icon is hidden. If your menu bar is full, quit other menu bar apps to make room.")
+                    .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
+                    .frame(maxWidth:.infinity,alignment:.leading).padding(.horizontal,16).padding(.vertical,10)
+            }
+        }.frame(width:Panel.width).fixedSize()
+    }
+}
+
 @MainActor struct Panel: View {
+    static let width: CGFloat = 348
     @ObservedObject var model: Model
     @ObservedObject var shortcuts: Shortcuts
     @ObservedObject var tab: PanelTab
@@ -228,7 +251,7 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
                     Text(note).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
                         .frame(maxWidth:.infinity,alignment:.leading).padding(.bottom,12)
                 }
-            }.padding(.horizontal,16).frame(width:348).tint(.black)
+            }.padding(.horizontal,16).frame(width:Panel.width).tint(.black)
         }
 .onChange(of:showContext) { _,on in if !on { previewChats = false } }
         .onReceive(NotificationCenter.default.publisher(for:NSWindow.didBecomeKeyNotification)) { _ in model.retryFailed(); model.syncOpenAtLogin() }
@@ -327,10 +350,14 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
 }
 
 /// Own the status button so a shortcut can open its popover on a specific tab.
-@MainActor final class MenuController: NSObject, NSApplicationDelegate, NSPopoverDelegate {
+@MainActor final class MenuController: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSWindowDelegate {
     private let model = Model()
     private let shortcuts = Shortcuts()
     private let popover = NSPopover()
+    /// Stands in for the popover while the icon is hidden.
+    private var window: NSWindow?
+    private let room = IconRoom()
+    private var iconMoves: AnyCancellable?
     private lazy var item = NSStatusBar.system.statusItem(withLength:NSStatusItem.variableLength)
     private var observer: AnyCancellable?
     private var polling: Task<Void,Never>?
@@ -368,7 +395,56 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
                 try? await Task.sleep(nanoseconds:300_000_000_000)
             }
         }
+        // Keep the window's note current as the icon comes and goes.
+        let center = NotificationCenter.default
+        iconMoves = center.publisher(for:NSWindow.didChangeOcclusionStateNotification)
+            .merge(with:center.publisher(for:NSWindow.didMoveNotification))
+            .sink { [weak self] note in
+                guard let self, self.window != nil, note.object as? NSWindow === self.item.button?.window else { return }
+                self.updateRoom()
+            }
+        welcome()
     }
+
+    /// Opens the panel once for new users, who may not see the icon.
+    private func welcome() {
+        let settings = UserDefaults.standard
+        guard !settings.bool(forKey:"welcomed") else { return }
+        settings.set(true,forKey:"welcomed")
+        // Anyone already tracking a provider has found the panel.
+        guard model.enabled.isEmpty else { return }
+        Task {
+            // macOS takes a moment to place a new icon. Until then it counts as hidden.
+            for _ in 0..<20 where !iconVisible { try? await Task.sleep(nanoseconds:100_000_000) }
+            guard !panelShown else { return }
+            // Stay open if another app takes focus, until the user closes it. Later opens are transient again.
+            popover.behavior = .semitransient
+            present(.usage)
+        }
+    }
+
+    /// Opening the app again is what people try when they can't find the icon.
+    func applicationShouldHandleReopen(_ sender:NSApplication,hasVisibleWindows:Bool) -> Bool {
+        if shot == nil { present(panelShown ? tab.destination : .usage) }
+        return false
+    }
+
+    /// macOS hides icons that don't fit in the menu bar, without telling the app or changing `isVisible`.
+    private var iconVisible: Bool {
+        guard let bar = item.button?.window, bar.occlusionState.contains(.visible), let screen = bar.screen,
+              // A new icon counts as visible at the bottom of the screen before it moves to the menu bar.
+              bar.frame.minY > screen.frame.midY else { return false }
+        guard let left = screen.auxiliaryTopLeftArea, let right = screen.auxiliaryTopRightArea else { return true }
+        // Between these two areas is the notch.
+        return bar.frame.maxX <= left.maxX || bar.frame.minX >= right.minX
+    }
+    /// Icons that don't fit stay level with the menu bar. When the whole bar is hidden, as in full screen, they move above the screen.
+    private func updateRoom() {
+        guard let bar = item.button?.window else { return }
+        let full = !iconVisible && NSScreen.screens.contains { abs($0.frame.maxY-bar.frame.maxY) < 10 }
+        if room.full != full { room.full = full }
+    }
+    private var panelShown: Bool { popover.isShown || window != nil }
 
     private func updateIcon() {
         item.button?.image = Icon.image(model)
@@ -377,17 +453,24 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
     }
 
     @objc private func toggleMenu() {
-        if popover.isShown { popover.performClose(nil) } else { present(.usage) }
+        if popover.isShown { popover.performClose(nil); return }
+        // The icon was just clicked, so the popover has somewhere to go.
+        window?.close()
+        present(.usage,clicked:true)
     }
 
-    /// A shortcut closes the popover when it's already showing that tab, and otherwise opens or switches to it.
+    /// A shortcut closes the panel when it's already showing that tab, and otherwise opens or switches to it.
+    /// A window that other apps cover completely comes forward instead. It may be in view without having focus.
     private func press(_ destination:Destination) {
-        if popover.isShown && tab.destination == destination { popover.performClose(nil) } else { present(destination) }
+        guard tab.destination == destination else { present(destination); return }
+        if popover.isShown { popover.performClose(nil) }
+        else if let window, window.occlusionState.contains(.visible) { window.close() }
+        else { present(destination) }
     }
 
     /// Left and right pick the Usage and Context tabs, unless they'd move the cursor in a text field.
     private func arrow(_ event:NSEvent) -> Bool {
-        guard popover.isShown, event.window === popover.contentViewController?.view.window,
+        guard let shown = window ?? popover.contentViewController?.view.window, event.window === shown,
               event.modifierFlags.intersection([.command,.option,.control,.shift]).isEmpty else { return false }
         let destination: Destination
         switch Int(event.keyCode) {
@@ -400,27 +483,74 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
         return true
     }
 
-    private func present(_ destination:Destination) {
-        guard let button = item.button else { return }
+    private func present(_ destination:Destination,clicked:Bool = false) {
         tab.destination = destination
         NSApp.activate()
-        if !popover.isShown {
-            let controller = NSHostingController(rootView:Panel(model:model,shortcuts:shortcuts,tab:tab))
-            controller.sizingOptions = [.preferredContentSize,.intrinsicContentSize]
-            popover.contentViewController = controller
-            popover.show(relativeTo:button.bounds,of:button,preferredEdge:.minY)
+        let shown: NSWindow?
+        if let button = item.button, popover.isShown || clicked || (window == nil && iconVisible) {
+            if !popover.isShown {
+                let controller = NSHostingController(rootView:panel)
+                controller.sizingOptions = [.preferredContentSize,.intrinsicContentSize]
+                popover.contentViewController = controller
+                popover.show(relativeTo:button.bounds,of:button,preferredEdge:.minY)
+            }
+            shown = popover.contentViewController?.view.window
+            shown?.makeKey()
+        } else {
+            updateRoom()
+            if window == nil { window = makeWindow() }
+            shown = window
+            shown?.orderFrontRegardless()
+            shown?.makeKey()
         }
-        let window = popover.contentViewController?.view.window
-        window?.makeKey()
         // Opening shouldn't put the focus ring on the first button. The Context tab focuses its search field itself.
         // AppKit picks the first key view after this run loop turn, so clear it on the next one.
-        if destination == .usage { DispatchQueue.main.async { window?.makeFirstResponder(nil) } }
+        if destination == .usage { DispatchQueue.main.async { shown?.makeFirstResponder(nil) } }
+    }
+
+    private var panel: Panel { Panel(model:model,shortcuts:shortcuts,tab:tab) }
+
+    private func makeWindow() -> NSWindow {
+        let hosting = NSHostingView(rootView:WindowPanel(panel:panel,room:room)
+            .onGeometryChange(for:CGFloat.self) { $0.size.height } action: { [weak self] height in
+                DispatchQueue.main.async { self?.resizeWindow(height) }
+            }
+            .frame(maxHeight:.infinity,alignment:.top))
+        let size = hosting.fittingSize
+        // Letting SwiftUI size the window crashes in AppKit's constraint pass when the tab changes.
+        hosting.sizingOptions = []
+        let window = PanelWindow(contentRect:NSRect(origin:.zero,size:size),styleMask:[.titled,.closable],backing:.buffered,defer:false)
+        window.contentView = hosting
+        window.title = "tinytoken"
+        window.isReleasedWhenClosed = false
+        // Open over whatever the user is looking at, including full-screen apps.
+        window.collectionBehavior = [.moveToActiveSpace,.fullScreenAuxiliary]
+        window.delegate = self
+        window.center()
+        return window
+    }
+
+    /// Fits the window to its content, keeping the top edge in place unless the bottom would leave the screen.
+    private func resizeWindow(_ height:CGFloat) {
+        guard let window, height > 0 else { return }
+        var frame = window.frameRect(forContentRect:NSRect(x:0,y:0,width:Panel.width,height:height))
+        frame.origin = NSPoint(x:window.frame.minX,y:window.frame.maxY-frame.height)
+        if let area = window.screen?.visibleFrame {
+            // If it can't all fit, keep the title bar on screen.
+            frame.origin.y = min(max(frame.minY,area.minY),area.maxY-frame.height)
+        }
+        if frame != window.frame { window.setFrame(frame,display:true) }
+    }
+
+    func windowWillClose(_ notification:Notification) {
+        guard notification.object as? NSWindow === window else { return }
+        window = nil
     }
 
     /// A standalone window that looks like the popover, since the status item can be hidden behind the notch.
     private var shot: NSWindow?
     private func showShot() {
-        let hosting = NSHostingView(rootView:Panel(model:model,shortcuts:shortcuts,tab:tab))
+        let hosting = NSHostingView(rootView:panel)
         let size = hosting.fittingSize
         // A solid background keeps the desktop from showing through.
         let background = NSView(frame:NSRect(origin:.zero,size:size))
@@ -464,6 +594,7 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
 
     func popoverDidClose(_ notification:Notification) {
         popover.contentViewController = nil
+        popover.behavior = .transient
     }
 
     func applicationWillTerminate(_ notification:Notification) {
@@ -507,6 +638,11 @@ final class MenuBarShot: NSView {
         let clock = NSAttributedString(string:"Mon Dec 21  9:41 AM",attributes:[.font:NSFont.systemFont(ofSize:13*scale,weight:.medium),.foregroundColor:NSColor.labelColor])
         clock.draw(at:NSPoint(x:x,y:mid-clock.size().height/2))
     }
+}
+
+/// Closes on Escape, like the popover.
+final class PanelWindow: NSWindow {
+    override func cancelOperation(_ sender:Any?) { close() }
 }
 
 /// Borderless windows can't become key by default, and an inactive window greys out its controls.
