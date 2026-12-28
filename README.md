@@ -70,15 +70,16 @@ Search by title, project or provider. Hover for the full timestamp and folder. C
 | Source | Opens in | Included chats |
 |---|---|---|
 | Claude Code | Terminal | Local CLI sessions |
+| Claude Code in Claude Desktop | Claude Desktop | Unarchived Claude Code sessions on this Mac |
 | Codex CLI (beta) | Terminal | Local CLI sessions identified by Codex |
 | Grok Bot | Grok Bot | Visible bots from one local roster |
 | Grok Build | Cursor | Unarchived local sessions |
 
-CLI chats open in Terminal using a temporary executable file that removes itself before launching the CLI. You can also right-click a chat to copy the command. Codex CLI resume still needs interactive verification. Desktop Codex, web history and cloud-only Build chats are outside this preview.
+CLI chats open in Terminal using a temporary executable file that removes itself before launching the CLI. You can also right-click a chat to copy the command. Codex CLI resume still needs interactive verification. Desktop Codex, Claude Code cloud sessions, regular Claude chats, web history and cloud-only Build chats are outside this preview.
 
 ### Where do titles and times come from?
 
-Recent reads local metadata when you open or refresh the tab. Chats without a title may show a project and date. Grok reports activity times. CLI times reflect local transcript changes. Copying a transcript can change its time. Recent keeps results in memory and makes no model requests. Opening a chat hands it to its original provider, which may connect to its own service.
+Recent reads local metadata when you open or refresh the tab. Chats without a title may show a project and date. Grok and Claude Desktop report activity times. CLI times reflect local transcript changes. Copying a transcript can change its time. Recent keeps results in memory and makes no model requests. Opening a chat hands it to its original provider, which may connect to its own service.
 
 ## Usage providers
 

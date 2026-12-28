@@ -61,7 +61,7 @@ struct ContextPane: View {
                 })) {
                     HStack {
                         if let logo = s.logo { Image(nsImage:logo).frame(width:20) }
-                        Text(s.contextName)
+                        Text(s == .claude ? "Claude Code · Terminal and Desktop" : s.contextName)
                         if s == .codex { Text("Beta").font(.caption).foregroundStyle(.secondary) }
                     }
                 }.toggleStyle(.checkbox)
@@ -159,9 +159,10 @@ struct ContextPane: View {
         guard !demo else { issue = "Demo chats are examples only."; return }
         issue = nil
         if let url = chat.link {
-            guard let app = chat.source.desktop else { issue = "Install \(chat.source.title) to open this chat."; return }
+            let name = chat.desktopID == nil ? chat.source.title : "Claude Desktop"
+            guard let app = chat.desktopID == nil ? chat.source.desktop : Service.app(["Claude"]) else { issue = "Install \(name) to open this chat."; return }
             NSWorkspace.shared.open([url],withApplicationAt:app,configuration:.init()) { _,error in
-                if error != nil { DispatchQueue.main.async { issue = "Couldn’t open \(chat.source.title). Try again or copy the session ID." } }
+                if error != nil { DispatchQueue.main.async { issue = "Couldn’t open \(name). Try again or copy the session ID." } }
             }
             return
         }
