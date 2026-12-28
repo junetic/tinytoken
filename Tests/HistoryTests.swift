@@ -33,6 +33,24 @@ func testHistory() throws {
     try write(path,["sessionId":id,"cwd":dir,"entrypoint":"sdk-cli"])
     let sdk = try reader.read(.claude)
     precondition(sdk.isEmpty)
+    let records = "Library/Application Support/Claude/claude-code-sessions/account/org/"
+    func record(_ key:String,_ archived:Bool = false) throws -> String {
+        let local = "local_"+UUID().uuidString.lowercased()
+        try write(records+local+".json",["sessionId":local,"cliSessionId":key,"cwd":dir,"title":"Desktop chat",
+                                         "isArchived":archived,"lastActivityAt":(1800000000-480)*1000])
+        return local
+    }
+    let local = try record(old)
+    _ = try record(UUID().uuidString,true)
+    let desktop = try reader.read(.claude)
+    precondition(desktop.count == 1 && desktop[0].key == old && desktop[0].title == "Desktop chat" && desktop[0].age(now) == "8m")
+    precondition(desktop[0].link?.absoluteString == "claude://code/continue?session="+local)
+    precondition(desktop[0].subtitle.hasSuffix("Claude Code · Desktop"))
+    // A CLI chat that Desktop also tracks appears once and still opens in Terminal.
+    try write(path,["sessionId":id,"cwd":dir,"entrypoint":"cli"])
+    _ = try record(id)
+    let both = try reader.read(.claude)
+    precondition(both.count == 2 && both.first { $0.key == id }.map { $0.link == nil } == true)
     for name in ["Codex Desktop","codex-tui","codex_vscode"] {
         try write(".codex/sessions/"+name+".jsonl",["type":"session_meta","payload":["id":id,"cwd":dir,"originator":name]])
     }

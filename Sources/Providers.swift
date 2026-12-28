@@ -27,6 +27,9 @@ enum Service: String, CaseIterable, Identifiable {
         case .cursor: apps = ["Grok Build","Cursor"]
         default: apps = []
         }
+        return Self.app(apps)
+    }
+    static func app(_ apps:[String]) -> URL? {
         for name in apps {
             for root in ["/Applications",NSHomeDirectory()+"/Applications"] {
                 let path = root + "/" + name + ".app"

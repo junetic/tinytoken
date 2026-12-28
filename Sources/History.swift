@@ -6,9 +6,11 @@ struct Chat: Identifiable {
     let title: String
     let directory: String?
     let date: Date
+    /// Claude Desktop's own session ID. Set only for chats that open there instead of Terminal.
+    var desktopID: String? = nil
     var id: String { source.rawValue + "/" + key }
     var project: String { directory.map { URL(fileURLWithPath:$0).lastPathComponent } ?? "" }
-    var subtitle: String { [project,source.contextName].filter { !$0.isEmpty }.joined(separator:" · ") }
+    var subtitle: String { [project,desktopID == nil ? source.contextName : "Claude Code · Desktop"].filter { !$0.isEmpty }.joined(separator:" · ") }
     func matches(_ search:String) -> Bool {
         search.isEmpty || (title+" "+subtitle).localizedStandardContains(search)
     }
@@ -26,6 +28,7 @@ struct Chat: Identifiable {
     }
     var link: URL? {
         guard UUID(uuidString:key) != nil else { return nil }
+        if let desktopID { return URL(string:"claude://code/continue?session="+desktopID) }
         switch source {
         case .grok: return URL(string:"grokbot://app/v1/agent?id="+key)
         case .cursor: return URL(string:"cursor://anysphere.cursor-deeplink/agent?id="+key)
@@ -124,8 +127,30 @@ struct History {
                 if file.lastPathComponent == "subagents" { files.skipDescendants(); continue }
                 if file.pathExtension == "jsonl",let chat = cli(file,source,names) { result.append(chat) }
             }
+            if source == .claude {
+                // A chat that began in the CLI keeps opening in Terminal, even if Desktop also tracks it.
+                let known = Set(result.map(\.key))
+                result += try desktop().filter { !known.contains($0.key) }
+            }
             return result
         }
+    }
+    /// Claude Desktop keeps a record per Claude Code session, grouped by account and organization.
+    private func desktop() throws -> [Chat] {
+        let root = home.appendingPathComponent("Library/Application Support/Claude/claude-code-sessions")
+        guard let files = FileManager.default.enumerator(at:root,includingPropertiesForKeys:nil,options:.skipsHiddenFiles) else { return [] }
+        var result = [Chat]()
+        for case let file as URL in files {
+            try Task.checkCancellation()
+            let id = file.deletingPathExtension().lastPathComponent
+            guard file.pathExtension == "json",id.hasPrefix("local_"),UUID(uuidString:String(id.dropFirst(6))) != nil,
+                  let row = object(file),row["sessionId"] as? String == id,row["isArchived"] as? Bool != true,
+                  let key = row["cliSessionId"] as? String,UUID(uuidString:key) != nil,
+                  let ms = row["lastActivityAt"] as? Double,ms > 0,ms < 32503680000000 else { continue }
+            result.append(Chat(source:.claude,key:key,title:label(row["title"],"Claude Code chat"),directory:row["cwd"] as? String,
+                               date:Date(timeIntervalSince1970:ms/1000),desktopID:id))
+        }
+        return result
     }
     private func label(_ raw:Any?,_ fallback:String) -> String {
         guard let s = (raw as? String)?.trimmingCharacters(in:.whitespacesAndNewlines),!s.isEmpty else { return fallback }
